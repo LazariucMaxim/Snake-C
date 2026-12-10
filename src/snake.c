@@ -97,7 +97,11 @@ void snake_move(Snake *snake, bool grow) {
         snake->queue_count--;
     }
 
-    Vec2i new_head = snake_peek_next_head(snake);
+    Vec2i offset = direction_to_offset(snake->current_dir);
+    Vec2i new_head = {
+        snake->segments[0].x + offset.x,
+        snake->segments[0].y + offset.y
+    };
     Vec2i old_tail = snake->segments[snake->length - 1];
 
     // Shift body segments forward
