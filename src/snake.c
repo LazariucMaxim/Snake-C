@@ -58,3 +58,30 @@ void snake_destroy(Snake *snake) {
     free(snake->segments);
     free(snake);
 }
+
+void snake_queue_direction(Snake *snake, Direction new_dir) {
+    if (!snake || snake->queue_count >= INPUT_QUEUE_CAP) return;
+
+    // Compare against the last queued direction, or current_dir if queue is empty
+    Direction ref_dir = (snake->queue_count > 0)
+        ? snake->dir_queue[snake->queue_count - 1]
+        : snake->current_dir;
+
+    if (new_dir != ref_dir && !are_directions_opposite(new_dir, ref_dir)) {
+        snake->dir_queue[snake->queue_count++] = new_dir;
+    }
+}
+
+Vec2i snake_peek_next_head(const Snake *snake) {
+    if (!snake || snake->length == 0) return (Vec2i){0, 0};
+
+    Direction next_dir = (snake->queue_count > 0)
+        ? snake->dir_queue[0]
+        : snake->current_dir;
+
+    Vec2i offset = direction_to_offset(next_dir);
+    return (Vec2i){
+        snake->segments[0].x + offset.x,
+        snake->segments[0].y + offset.y
+    };
+}
