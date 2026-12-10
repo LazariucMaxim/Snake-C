@@ -85,3 +85,56 @@ Vec2i snake_peek_next_head(const Snake *snake) {
         snake->segments[0].y + offset.y
     };
 }
+
+void snake_move(Snake *snake, bool grow) {
+    if (!snake || snake->length == 0) return;
+
+    if (snake->queue_count > 0) {
+        snake->current_dir = snake->dir_queue[0];
+        for (int i = 1; i < snake->queue_count; i++) {
+            snake->dir_queue[i - 1] = snake->dir_queue[i];
+        }
+        snake->queue_count--;
+    }
+
+    Vec2i new_head = snake_peek_next_head(snake);
+    Vec2i old_tail = snake->segments[snake->length - 1];
+
+    // Shift body segments forward
+    for (size_t i = snake->length - 1; i > 0; i--) {
+        snake->segments[i] = snake->segments[i - 1];
+    }
+    snake->segments[0] = new_head;
+    snake->grew_last_tick = false;
+
+    if (grow) {
+        if (snake->length == snake->capacity) {
+            size_t new_cap = snake->capacity * 2;
+            Vec2i *tmp = realloc(snake->segments, new_cap * sizeof(Vec2i));
+            if (!tmp) {
+                return;
+            }
+            snake->segments = tmp;
+            snake->capacity = new_cap;
+        }
+        snake->segments[snake->length] = old_tail;
+        snake->length++;
+        snake->grew_last_tick = true;
+    }
+}
+
+bool snake_occupies(const Snake *snake, Vec2i pos, bool ignore_tail) {
+    if (!snake || snake->length == 0) return false;
+
+    size_t limit = snake->length;
+    if (ignore_tail && limit > 0) {
+        limit--;
+    }
+
+    for (size_t i = 0; i < limit; i++) {
+        if (snake->segments[i].x == pos.x && snake->segments[i].y == pos.y) {
+            return true;
+        }
+    }
+    return false;
+}
