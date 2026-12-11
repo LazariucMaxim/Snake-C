@@ -2,12 +2,17 @@ CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -pedantic -g
 LDFLAGS = -lraylib -lm
 
-# Раскомментируйте для Windows (MinGW):
-# LDFLAGS = -lraylib -lopengl32 -lgdi32 -lwinmm
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+    # macOS (MacPorts prefix)
+    CFLAGS += -I/opt/local/include
+    LDFLAGS += -L/opt/local/lib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
+endif
 
-# Раскомментируйте для macOS (Homebrew):
-# CFLAGS += -I/opt/homebrew/include
-# LDFLAGS += -L/opt/homebrew/lib
+ifeq ($(OS),Windows_NT)
+    # Windows (MinGW)
+    LDFLAGS = -lraylib -lopengl32 -lgdi32 -lwinmm
+endif
 
 SRCS = src/main.c src/game.c src/snake.c src/board.c src/render.c
 TARGET = snake
