@@ -62,3 +62,51 @@ void game_reset(GameState *state, float start_interval) {
         state->screen = SCREEN_WIN;
     }
 }
+
+void game_handle_input(GameState *state) {
+    if (!state) return;
+
+    if (state->screen == SCREEN_MENU) {
+        if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_ENTER)) {
+            game_reset(state, SPEED_NORMAL);
+        } else if (IsKeyPressed(KEY_TWO)) {
+            game_reset(state, SPEED_FAST);
+        }
+        return;
+    }
+
+    if (state->screen == SCREEN_PLAYING) {
+        if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_SPACE)) {
+            state->screen = SCREEN_PAUSED;
+            return;
+        }
+        if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
+            snake_queue_direction(state->snake, DIR_UP);
+        }
+        if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) {
+            snake_queue_direction(state->snake, DIR_DOWN);
+        }
+        if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A)) {
+            snake_queue_direction(state->snake, DIR_LEFT);
+        }
+        if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D)) {
+            snake_queue_direction(state->snake, DIR_RIGHT);
+        }
+        return;
+    }
+
+    if (state->screen == SCREEN_PAUSED) {
+        if (IsKeyPressed(KEY_P) || IsKeyPressed(KEY_SPACE)) {
+            state->screen = SCREEN_PLAYING;
+        }
+        return;
+    }
+
+    if (state->screen == SCREEN_GAME_OVER || state->screen == SCREEN_WIN) {
+        if (IsKeyPressed(KEY_R) || IsKeyPressed(KEY_ENTER)) {
+            game_reset(state, state->base_interval);
+        } else if (IsKeyPressed(KEY_M)) {
+            state->screen = SCREEN_MENU;
+        }
+    }
+}
