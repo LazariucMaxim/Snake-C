@@ -110,3 +110,78 @@ void game_handle_input(GameState *state) {
         }
     }
 }
+
+void game_update(GameState *state, float dt) {
+    if (!state || state->screen != SCREEN_PLAYING) return;
+
+    state->move_timer += dt;
+    if (state->move_timer < state->move_interval) return;
+    state->move_timer -= state->move_interval;
+
+    Vec2i next_head = snake_peek_next_head(state->snake);
+    bool will_eat = state->board->has_food &&
+                    next_head.x == state->board->food.x &&
+                    next_head.y == state->board->food.y;
+
+    // Wall collision
+    if (board_is_out_of_bounds(state->board, next_head)) {
+        state->screen = SCREEN_GAME_OVER;
+        return;
+    }
+
+    // Self collision: ignore the tail cell if it is vacating on this tick
+    bool ignore_tail = !will_eat;
+    if (snake_occupies(state->snake, next_head, ignore_tail)) {
+        state->screen = SCREEN_GAME_OVER;
+        return;
+    }
+
+    snake_move(state->snake, will_eat);
+
+    if (will_eat) {
+        state->score += 10;
+        state->foods_eaten++;
+
+        if (state->score > state->high_score) {
+            state->high_score = state->score;
+            game_save_high_score(state, HIGHSCORE_FILE);
+        }
+
+        // Increase speed after defined food count, capped at SPEED_MIN
+        if (state->foods_eaten % FOODS_PER_SPEEDUP == 0 &&
+            state->move_interval > SPEED_MIN) {
+            state->move_interval -= SPEED_STEP;
+            if (state->move_interval < SPEED_MIN) {
+                state->move_interval = SPEED_MIN;
+            }
+        }
+
+        if (!board_spawn_food(state->board, state->snake)) {
+            state->screen = SCREEN_WIN;
+        }
+    }
+}
+
+void game_load_high_score(GameState *state, const char *filename) {
+    if (!state || !filename) return;
+    state->high_score = 0;
+
+    FILE *file = fopen(filename, "r");
+    if (!file) return; // Missing file is handled safely
+
+    int loaded = 0;
+    if (fscanf(file, "%d", &loaded) == 1 && loaded >= 0 && loaded <= 1000000) {
+        state->high_score = loaded;
+    }
+    fclose(file);
+}
+
+void game_save_high_score(const GameState *state, const char *filename) {
+    if (!state || !filename) return;
+
+    FILE *file = fopen(filename, "w");
+    if (!file) return;
+
+    fprintf(file, "%d\n", state->high_score);
+    fclose(file);
+}
